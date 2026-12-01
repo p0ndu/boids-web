@@ -2,7 +2,7 @@
   "general": {
     "width": 800,
     "height": 800,
-    "num_boids": 200,
+    "num_boids": 100,
     "num_preds": 5
   },
   "boid": {
