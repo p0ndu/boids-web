@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Boids</title>
+  <style>
+    :root {
+      --bg: #0b0c0e;
+      --panel: #14161a;
+      --border: #24272e;
+      --text: #e6e7ea;
+      --muted: #8b8f98;
+      --accent: #5eead4;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: flex;
+      background: var(--bg);
+      color: var(--text);
+      font: 14px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    }
+
+    .panel {
+      width: 300px;
+      flex: 0 0 300px;
+      height: 100vh;
+      overflow-y: auto;
+      padding: 24px 20px;
+      background: var(--panel);
+      border-right: 1px solid var(--border);
+    }
+
+    h1 {
+      margin: 0 0 4px;
+      font-size: 22px;
+      letter-spacing: -0.01em;
+    }
+
+    .lede {
+      margin: 0 0 24px;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    fieldset {
+      margin: 0 0 22px;
+      padding: 0;
+      border: 0;
+    }
+
+    legend {
+      padding: 0;
+      margin-bottom: 12px;
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    .control { display: block; margin-bottom: 16px; }
+
+    .control .row {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      margin-bottom: 6px;
+    }
+
+    .control output {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12px;
+      color: var(--accent);
+    }
+
+    input[type="range"] {
+      width: 100%;
+      margin: 0;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    #status {
+      display: block;
+      margin-top: 8px;
+      padding-top: 16px;
+      border-top: 1px solid var(--border);
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    #status.error { color: #f87171; }
+
+    .stage {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+    }
+
+    canvas {
+      width: min(90vmin, 800px);
+      height: auto;
+      max-width: 100%;
+      background: #7f7f7f;
+      border-radius: 6px;
+      box-shadow: 0 10px 40px rgba(0, 0, 0, 0.45);
+    }
+
+    @media (max-width: 820px) {
+      body { flex-direction: column; }
+      .stage { order: -1; padding: 12px; }
+      .panel {
+        width: auto;
+        flex: 0 0 auto;
+        height: auto;
+        border-right: 0;
+        border-bottom: 1px solid var(--border);
+      }
+      canvas { width: min(92vw, 800px); }
+    }
+  </style>
+</head>
+<body>
+  <aside class="panel">
+    <header>
+      <h1>Boids</h1>
+      <p class="lede">
+        Separation, alignment and cohesion running as live Python in your
+        browser. Drag a slider to steer the flock.
+      </p>
+    </header>
+
+    <fieldset>
+      <legend>Flocking</legend>
+
+      <label class="control">
+        <span class="row"><span>Separation</span><output for="avoidance_w"></output></span>
+        <input id="avoidance_w" type="range" min="0" max="10" step="0.5" aria-label="Separation weight">
+      </label>
+
+      <label class="control">
+        <span class="row"><span>Alignment</span><output for="alignment_w"></output></span>
+        <input id="alignment_w" type="range" min="0" max="10" step="0.5" aria-label="Alignment weight">
+      </label>
+
+      <label class="control">
+        <span class="row"><span>Cohesion</span><output for="cohesion_w"></output></span>
+        <input id="cohesion_w" type="range" min="0" max="20" step="0.5" aria-label="Cohesion weight">
+      </label>
+
+      <label class="control">
+        <span class="row"><span>Fear</span><output for="fear_w"></output></span>
+        <input id="fear_w" type="range" min="0" max="150" step="1" aria-label="Fear weight">
+      </label>
+    </fieldset>
+
+    <fieldset>
+      <legend>Movement</legend>
+
+      <label class="control">
+        <span class="row"><span>Boid speed</span><output for="max_speed"></output></span>
+        <input id="max_speed" type="range" min="20" max="300" step="5" aria-label="Boid max speed">
+      </label>
+    </fieldset>
+
+    <fieldset>
+      <legend>Predator</legend>
+
+      <label class="control">
+        <span class="row"><span>Hunting</span><output for="hunting_w"></output></span>
+        <input id="hunting_w" type="range" min="0" max="100" step="1" aria-label="Predator hunting weight">
+      </label>
+    </fieldset>
+
+    <span id="status">Loading Python… (first load can take a few seconds)</span>
+  </aside>
+
+  <main class="stage">
+    <canvas id="canvas" width="800" height="800"></canvas>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/pyodide/v0.29.0/full/pyodide.js"></script>
+  <script type="module">
+    const status = document.getElementById("status");
+    const canvas = document.getElementById("canvas");
+
+    const FILES = [
+      "config.json", "main.py", "sim.py", "agent.py", "boid.py",
+      "predator.py", "flock.py", "grid.py", "init_flock.py", "utils.py",
+    ];
+
+    async function initSliders() {
+      const defaults = await (await fetch("config.json")).json();
+      const boid = defaults.boid;
+      const pred = defaults.predator;
+
+      window.CONFIG = {
+        avoidance_w: boid.avoidance_w,
+        alignment_w: boid.alignment_w,
+        cohesion_w: boid.cohesion_w,
+        fear_w: boid.fear_w,
+        max_speed: boid.max_speed,
+        hunting_w: pred.hunting_w,
+      };
+
+      for (const input of document.querySelectorAll("input[type=range]")) {
+        const key = input.id;
+        const out = input.parentElement.querySelector("output");
+        input.value = window.CONFIG[key];
+        out.textContent = input.value;
+        input.addEventListener("input", () => {
+          window.CONFIG[key] = Number(input.value);
+          out.textContent = input.value;
+        });
+      }
+    }
+
+    async function boot() {
+      try {
+        const pyodide = await window.loadPyodide();
+        pyodide.canvas.setCanvas2D(canvas);
+        await pyodide.loadPackage(["numpy", "pygame-ce"]);
+
+        for (const file of FILES) {
+          const res = await fetch(file);
+          if (!res.ok) throw new Error(`could not load ${file}`);
+          pyodide.FS.writeFile(
+            `/home/pyodide/${file}`,
+            new Uint8Array(await res.arrayBuffer()),
+          );
+        }
+
+        pyodide.runPython("import sys; sys.path.insert(0, '/home/pyodide')");
+        await initSliders();
+
+        status.textContent = "Running";
+        await pyodide.runPythonAsync("import main; await main.main()");
+      } catch (err) {
+        console.error(err);
+        status.textContent = "Error: " + err.message;
+        status.classList.add("error");
+      }
+    }
+
+    boot();
+  </script>
+</body>
+</html>

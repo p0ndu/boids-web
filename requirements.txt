@@ -1,0 +1,3 @@
+# Python 3.14+ is required for deferred annotation evaluation.
+numpy==2.5.4
+pygame-ce==2.5.8

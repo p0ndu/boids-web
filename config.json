@@ -1,0 +1,35 @@
+{
+  "general": {
+    "width": 800,
+    "height": 800,
+    "num_boids": 200,
+    "num_preds": 5
+  },
+  "boid": {
+    "size": 10,
+    "colour": "red",
+    "max_speed": 100,
+    "vision_r": 120,
+    "avoidance_r": 35,
+    "avoidance_w": 3,
+    "alignment_r": 60,
+    "alignment_w": 2,
+    "cohesion_r": 100,
+    "cohesion_w": 10,
+    "cohesion_tau": 1,
+    "fear_r": 100,
+    "fear_w": 50,
+    "max_turning_force": 10
+  }, 
+  "predator": {
+    "size": 15,
+    "colour": "black",
+    "max_speed": 160,
+    "catch_radius": 5,
+    "vision_r": 200,
+    "hunting_r": 50,
+    "finding_w": 1,
+    "hunting_w": 50,
+    "max_turning_force": 10
+  }
+}
