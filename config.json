@@ -3,7 +3,7 @@
     "width": 800,
     "height": 800,
     "num_boids": 100,
-    "num_preds": 5
+    "num_preds": 3
   },
   "boid": {
     "size": 10,
